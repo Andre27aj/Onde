@@ -1,0 +1,62 @@
+name: build
+
+# Un tag vX.Y.Z fabrique les installateurs Mac et Windows et les publie dans la release.
+# Lancement manuel possible pour un simple essai (fichiers dans l'onglet Actions).
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            args: ''
+          - os: macos-latest
+            args: --target universal-apple-darwin
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.os == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm ci
+      - name: Tests
+        working-directory: src-tauri
+        run: cargo test
+      - run: npm run build -- ${{ matrix.args }}
+
+      - name: Noms fixes pour les liens de téléchargement
+        shell: bash
+        run: |
+          mkdir -p out
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            cp src-tauri/target/release/bundle/nsis/*-setup.exe out/Onde-Windows-Setup.exe
+          else
+            cp src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg out/Onde-Mac.dmg
+          fi
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: onde-${{ runner.os }}
+          path: out/*
+
+      - name: Publier dans la release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: out/*

@@ -1,0 +1,3 @@
+[env]
+# Les taps audio de Core Audio existent depuis macOS 14.2.
+MACOSX_DEPLOYMENT_TARGET = "14.2"

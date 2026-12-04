@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Onde</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 16c3-8 6-8 9 0s6 8 9 0 6-8 8-2" /></svg>
+      <div>
+        <h1>Onde</h1>
+        <p id="status">Désactivé</p>
+      </div>
+    </div>
+    <button id="power" class="power" aria-pressed="false" title="Activer / désactiver">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8M6.3 6.8a8 8 0 1 0 11.4 0" /></svg>
+    </button>
+  </header>
+
+  <div id="error" class="banner" hidden></div>
+  <div id="cable" class="banner info" hidden>
+    <span>Onde a besoin de <b>VB-CABLE</b>, un pilote audio gratuit, pour capter le son du PC.</span>
+    <button id="install-cable">Installer VB-CABLE</button>
+  </div>
+
+  <main>
+    <section class="card eq-card">
+      <div class="card-head">
+        <h2>Égaliseur</h2>
+        <div class="presets" id="presets"></div>
+      </div>
+      <div class="eq" id="eq"></div>
+    </section>
+
+    <section class="card fx">
+      <h2>Effets</h2>
+      <label class="fx-row">
+        <span>Effet 3D</span>
+        <input type="range" id="width" min="0" max="100" step="1">
+        <output for="width"></output>
+      </label>
+      <label class="fx-row">
+        <span>Ambiance</span>
+        <input type="range" id="ambience" min="0" max="100" step="1">
+        <output for="ambience"></output>
+      </label>
+      <label class="fx-row">
+        <span>Basses</span>
+        <input type="range" id="bass" min="0" max="12" step="0.5">
+        <output for="bass"></output>
+      </label>
+      <label class="fx-row">
+        <span>Préampli</span>
+        <input type="range" id="preamp" min="-12" max="6" step="0.5">
+        <output for="preamp"></output>
+      </label>
+
+      <div class="output">
+        <span>Sortie</span>
+        <select id="outputs" hidden></select>
+        <em id="output-name"></em>
+        <label class="check">
+          <input type="checkbox" id="autostart">
+          Lancer au démarrage
+        </label>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
