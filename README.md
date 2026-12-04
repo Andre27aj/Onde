@@ -70,6 +70,19 @@ flowchart LR
 Le traitement du son est le même code Rust sur les deux systèmes, sans allocation ni verrou dans
 le fil audio.
 
+## Onde ou autre chose ?
+
+| | Onde | [Equalizer APO](https://sourceforge.net/projects/equalizerapo/) + Peace | [FxSound](https://github.com/fxsound2/fxsound-app) |
+|---|---|---|---|
+| Systèmes | macOS + Windows | Windows | Windows |
+| Installation | tout automatique | choisir la sortie à la main, redémarrer | automatique |
+| Latence ajoutée (Windows) | ≈ 30 ms | aucune (intégré à Windows) | passe par son pilote virtuel |
+| Réglages | 10 bandes, 3D, ambiance, basses | illimité, profils par appli | égaliseur + effets |
+| Pour qui | réglage simple, même app sur Mac et PC | audiophiles, réglages très fins | réglage simple sur PC |
+
+Si tu es sur Windows et que tu veux zéro latence et des centaines de bandes, Equalizer APO est la
+référence. Onde vise la simplicité et le même outil sur tes deux ordinateurs.
+
 ## Développer
 
 Prérequis : [Rust](https://rustup.rs) et Node.js.
