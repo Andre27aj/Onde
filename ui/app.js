@@ -12,10 +12,13 @@ const PRESETS = {
   'Cinéma':  [3, 2, 1, 0, 0, 1, 1, 2, 2, 1],
   'Podcast': [-3, -2, 0, 1, 2, 3, 2, 1, 0, -2],
 };
+// Ce qu'un préréglage perso enregistre en plus de l'égaliseur.
+const SOUND_KEYS = ['preamp_db', 'bass_db', 'width', 'ambience', 'clarity', 'dynamics'];
 
 const $ = (id) => document.getElementById(id);
 let state = null;
 let busy = false;
+let naming = false;
 
 // ---------------------------------------------------------------- Envoi des réglages
 
@@ -38,22 +41,96 @@ function fmtDb(v) {
   return `${n > 0 ? '+' : ''}${n % 1 === 0 ? n : n.toFixed(1)} dB`;
 }
 
-// ---------------------------------------------------------------- Construction
+const pct = (v) => `${v} %`;
 
-function buildPresets() {
+// ---------------------------------------------------------------- Préréglages
+
+function userPresets() {
+  return state.settings.user_presets || [];
+}
+
+function matchPreset() {
+  const s = state.settings;
+  const user = userPresets().find((p) => p.name === s.preset);
+  if (user && user.eq.every((v, i) => v === s.eq[i]) && SOUND_KEYS.every((k) => user[k] === s[k])) return user.name;
+  for (const [name, values] of Object.entries(PRESETS)) {
+    if (values.every((v, i) => v === s.eq[i])) return name;
+  }
+  return 'Personnalisé';
+}
+
+function renderPresets() {
   const box = $('presets');
-  for (const name of Object.keys(PRESETS)) {
+  box.innerHTML = '';
+  const add = (name, cls, onClick) => {
     const b = document.createElement('button');
     b.textContent = name;
-    b.onclick = () => {
+    if (cls) b.className = cls;
+    b.classList.toggle('active', name === state.settings.preset && !cls?.includes('save'));
+    b.onclick = onClick;
+    box.appendChild(b);
+    return b;
+  };
+
+  for (const name of Object.keys(PRESETS)) {
+    add(name, '', () => {
       state.settings.eq = [...PRESETS[name]];
       state.settings.preset = name;
-      renderEq();
+      renderAll();
+      pushSettings();
+    });
+  }
+  for (const p of userPresets()) {
+    const b = add(p.name, 'user', () => {
+      state.settings.eq = [...p.eq];
+      for (const k of SOUND_KEYS) state.settings[k] = p[k];
+      state.settings.preset = p.name;
+      renderAll();
+      pushSettings();
+    });
+    const del = document.createElement('span');
+    del.className = 'del';
+    del.textContent = ' ×';
+    del.title = `Supprimer « ${p.name} »`;
+    del.onclick = (e) => {
+      e.stopPropagation();
+      state.settings.user_presets = userPresets().filter((u) => u.name !== p.name);
+      if (state.settings.preset === p.name) state.settings.preset = matchPreset();
+      renderPresets();
       pushSettings();
     };
-    box.appendChild(b);
+    b.appendChild(del);
+  }
+
+  if (naming) {
+    const input = document.createElement('input');
+    input.placeholder = 'Nom du préréglage';
+    input.maxLength = 24;
+    input.onkeydown = (e) => {
+      if (e.key === 'Enter') savePreset(input.value.trim());
+      if (e.key === 'Escape') { naming = false; renderPresets(); }
+    };
+    input.onblur = () => { if (naming) { naming = false; renderPresets(); } };
+    box.appendChild(input);
+    input.focus();
+  } else {
+    add('+ Enregistrer', 'save', () => { naming = true; renderPresets(); });
   }
 }
+
+function savePreset(name) {
+  naming = false;
+  if (!name) return renderPresets();
+  const s = state.settings;
+  const preset = { name, eq: [...s.eq] };
+  for (const k of SOUND_KEYS) preset[k] = s[k];
+  s.user_presets = [...userPresets().filter((p) => p.name !== name), preset];
+  s.preset = name;
+  renderPresets();
+  pushSettings();
+}
+
+// ---------------------------------------------------------------- Égaliseur
 
 function buildEq() {
   const box = $('eq');
@@ -64,10 +141,8 @@ function buildEq() {
     const input = band.querySelector('input');
     input.addEventListener('input', () => {
       state.settings.eq[i] = Number(input.value);
-      state.settings.preset = matchPreset(state.settings.eq);
       band.querySelector('.val').textContent = fmtDb(input.value);
-      renderPresets();
-      pushSettings();
+      changed();
     });
     input.addEventListener('dblclick', () => {
       input.value = 0;
@@ -77,69 +152,77 @@ function buildEq() {
   });
 }
 
-function matchPreset(eq) {
-  for (const [name, values] of Object.entries(PRESETS)) {
-    if (values.every((v, i) => v === eq[i])) return name;
-  }
-  return 'Personnalisé';
-}
-
-const FX = {
-  width:    { key: 'width',     toUi: (v) => Math.round(v * 100), fromUi: (v) => v / 100, fmt: (v) => `${v} %` },
-  ambience: { key: 'ambience',  toUi: (v) => Math.round(v * 100), fromUi: (v) => v / 100, fmt: (v) => `${v} %` },
-  bass:     { key: 'bass_db',   toUi: (v) => v, fromUi: (v) => v, fmt: fmtDb },
-  preamp:   { key: 'preamp_db', toUi: (v) => v, fromUi: (v) => v, fmt: fmtDb },
-};
-
-function buildFx() {
-  for (const [id, fx] of Object.entries(FX)) {
-    const input = $(id);
-    const out = input.parentElement.querySelector('output');
-    input.addEventListener('input', () => {
-      state.settings[fx.key] = fx.fromUi(Number(input.value));
-      out.textContent = fx.fmt(input.value);
-      fill(input);
-      pushSettings();
-    });
-    input.addEventListener('dblclick', () => {
-      input.value = fx.toUi(0);
-      input.dispatchEvent(new Event('input'));
-    });
-  }
-}
-
-// ---------------------------------------------------------------- Affichage
-
-function renderPresets() {
-  for (const b of $('presets').children) {
-    b.classList.toggle('active', b.textContent === state.settings.preset);
-  }
-}
-
 function renderEq() {
   [...$('eq').children].forEach((band, i) => {
     const input = band.querySelector('input');
     input.value = state.settings.eq[i];
     band.querySelector('.val').textContent = fmtDb(input.value);
   });
-  renderPresets();
 }
 
-function renderFx() {
-  for (const [id, fx] of Object.entries(FX)) {
+// Un réglage a bougé : le préréglage affiché devient « Personnalisé » si besoin.
+function changed() {
+  const before = state.settings.preset;
+  state.settings.preset = matchPreset();
+  if (state.settings.preset !== before) renderPresets();
+  pushSettings();
+}
+
+// ---------------------------------------------------------------- Curseurs d'effets
+
+const SLIDERS = {
+  boost:    { key: 'boost_db',  toUi: (v) => v, fromUi: (v) => v, fmt: (v) => (Number(v) ? fmtDb(v) : '0 dB') },
+  width:    { key: 'width',     toUi: (v) => Math.round(v * 100), fromUi: (v) => v / 100, fmt: pct },
+  ambience: { key: 'ambience',  toUi: (v) => Math.round(v * 100), fromUi: (v) => v / 100, fmt: pct },
+  bass:     { key: 'bass_db',   toUi: (v) => v, fromUi: (v) => v, fmt: fmtDb },
+  clarity:  { key: 'clarity',   toUi: (v) => Math.round(v * 100), fromUi: (v) => v / 100, fmt: pct },
+  dynamics: { key: 'dynamics',  toUi: (v) => Math.round(v * 100), fromUi: (v) => v / 100, fmt: pct },
+  preamp:   { key: 'preamp_db', toUi: (v) => v, fromUi: (v) => v, fmt: fmtDb },
+  balance:  { key: 'balance',   toUi: (v) => Math.round(v * 100), fromUi: (v) => v / 100, fmt: null },
+};
+
+function buildSliders() {
+  for (const [id, sl] of Object.entries(SLIDERS)) {
     const input = $(id);
-    input.value = fx.toUi(state.settings[fx.key]);
-    input.parentElement.querySelector('output').textContent = fx.fmt(input.value);
+    const out = input.parentElement.querySelector('output');
+    input.addEventListener('input', () => {
+      state.settings[sl.key] = sl.fromUi(Number(input.value));
+      if (out && sl.fmt) out.textContent = sl.fmt(input.value);
+      fill(input);
+      if (id === 'boost' || id === 'balance') pushSettings(); // ne font pas partie d'un préréglage
+      else changed();
+    });
+    input.addEventListener('dblclick', () => {
+      input.value = sl.toUi(0);
+      input.dispatchEvent(new Event('input'));
+    });
+  }
+  $('mono').addEventListener('change', (e) => {
+    state.settings.mono = e.target.checked;
+    pushSettings();
+  });
+}
+
+function renderSliders() {
+  for (const [id, sl] of Object.entries(SLIDERS)) {
+    const input = $(id);
+    input.value = sl.toUi(state.settings[sl.key] ?? 0);
+    const out = input.parentElement.querySelector('output');
+    if (out && sl.fmt) out.textContent = sl.fmt(input.value);
     fill(input);
   }
+  $('mono').checked = !!state.settings.mono;
 }
+
+// ---------------------------------------------------------------- État
 
 function renderStatus() {
   document.body.classList.toggle('on', state.running);
   $('power').setAttribute('aria-pressed', String(state.running));
   $('status').textContent = state.running ? `Actif · ${state.output}` : 'Désactivé';
-
+  $('status').title = $('status').textContent;
   $('autostart').checked = !!state.settings.autostart;
+
   $('error').hidden = !state.error;
   $('error').textContent = state.error || '';
   $('cable').hidden = !(state.platform === 'windows' && state.cable_missing);
@@ -149,7 +232,6 @@ function renderStatus() {
   if (state.platform === 'windows' && state.outputs.length) {
     select.hidden = false;
     name.hidden = true;
-    const wanted = state.settings.output || '';
     const options = [['', 'Automatique'], ...state.outputs.map((o) => [o, o])];
     const signature = JSON.stringify(options);
     if (select.dataset.signature !== signature) {
@@ -162,19 +244,19 @@ function renderStatus() {
       }
       select.dataset.signature = signature;
     }
-    select.value = wanted;
+    select.value = state.settings.output || '';
   } else {
     select.hidden = true;
     name.hidden = false;
-    name.textContent = state.platform === 'mac'
-      ? `${state.output || '—'} (suit Réglages Système › Son)`
-      : state.output || '—';
+    name.textContent = state.output || '—';
+    name.title = state.platform === 'mac' ? 'Suit la sortie choisie dans Réglages Système › Son' : '';
   }
 }
 
 function renderAll() {
   renderEq();
-  renderFx();
+  renderSliders();
+  renderPresets();
   renderStatus();
 }
 
@@ -186,9 +268,7 @@ $('power').addEventListener('click', async () => {
   $('power').disabled = true;
   try {
     const next = await invoke('power', { on: !state.running });
-    state.running = next.running;
-    state.output = next.output;
-    state.error = next.error;
+    Object.assign(state, { running: next.running, output: next.output, error: next.error });
     state.settings.power = next.settings.power;
     renderStatus();
   } finally {
@@ -198,12 +278,9 @@ $('power').addEventListener('click', async () => {
 });
 
 $('outputs').addEventListener('change', async (e) => {
-  const name = e.target.value || null;
-  const next = await invoke('choose_output', { name });
+  const next = await invoke('choose_output', { name: e.target.value || null });
   state.settings.output = next.settings.output;
-  state.running = next.running;
-  state.output = next.output;
-  state.error = next.error;
+  Object.assign(state, { running: next.running, output: next.output, error: next.error });
   renderStatus();
 });
 
@@ -243,9 +320,8 @@ async function poll() {
 }
 
 async function init() {
-  buildPresets();
   buildEq();
-  buildFx();
+  buildSliders();
   // L'état de l'app est prêt juste après le démarrage : on réessaie un court instant.
   for (let i = 0; i < 50 && !state; i++) {
     try {

@@ -1,4 +1,4 @@
-//! Effet 3D (élargissement stéréo), ambiance (réverbération) et limiteur.
+//! Effet 3D (élargissement stéréo), ambiance (réverbération) et clarté.
 //! Toutes les mémoires sont allouées à la création, jamais dans le fil audio.
 
 use super::biquad::{Coefs, State};
@@ -205,56 +205,58 @@ impl Reverb {
     }
 }
 
-// ---------------------------------------------------------------- Limiteur
+// ---------------------------------------------------------------- Clarté
 
-/// Empêche toute saturation : le gain baisse instantanément sur un pic,
-/// puis remonte doucement (relâchement de 120 ms).
-pub struct Limiter {
-    env: f32,
-    release: f32,
-    ceiling: f32,
+/// Aigus plus nets : un plateau aigu à 5 kHz (jusqu'à +8 dB) et un peu de
+/// brillance (harmoniques douces ajoutées au-dessus de 3 kHz).
+pub struct Clarity {
+    amount: f32,
+    shelf: Coefs,
+    shelf_state: [State; 2],
+    hp: Coefs,
+    hp_state: [State; 2],
 }
 
-impl Limiter {
+impl Clarity {
     pub fn new() -> Self {
-        Self { env: 0.0, release: 0.0, ceiling: 0.966 }
+        Self {
+            amount: 0.0,
+            shelf: Coefs::identity(),
+            shelf_state: [State::default(); 2],
+            hp: Coefs::identity(),
+            hp_state: [State::default(); 2],
+        }
     }
 
-    pub fn set(&mut self, sr: f32) {
-        self.release = (-1.0 / (0.12 * sr)).exp();
+    pub fn set(&mut self, sr: f32, amount: f32) {
+        self.amount = amount;
+        self.shelf = Coefs::high_shelf(sr, 5000.0, 8.0 * amount);
+        self.hp = Coefs::high_pass(sr, 3000.0, 0.707);
     }
 
     pub fn reset(&mut self) {
-        self.env = 0.0;
+        self.shelf_state = [State::default(); 2];
+        self.hp_state = [State::default(); 2];
     }
 
     #[inline]
     pub fn run(&mut self, l: f32, r: f32) -> (f32, f32) {
-        let peak = l.abs().max(r.abs());
-        self.env = if peak > self.env { peak } else { self.env * self.release + peak * (1.0 - self.release) };
-        if self.env > self.ceiling {
-            let g = self.ceiling / self.env;
-            (l * g, r * g)
-        } else {
-            (l, r)
+        if self.amount <= 0.001 {
+            return (l, r);
         }
+        let mut out = [l, r];
+        for (ch, x) in out.iter_mut().enumerate() {
+            let y = self.shelf_state[ch].run(&self.shelf, *x);
+            let hi = self.hp_state[ch].run(&self.hp, y);
+            *x = y + (hi * 3.0).tanh() * 0.06 * self.amount;
+        }
+        (out[0], out[1])
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn limiter_never_exceeds_ceiling() {
-        let mut lim = Limiter::new();
-        lim.set(48_000.0);
-        for i in 0..10_000 {
-            let x = ((i as f32) * 0.05).sin() * 3.0;
-            let (l, r) = lim.run(x, -x);
-            assert!(l.abs() <= 0.9661 && r.abs() <= 0.9661);
-        }
-    }
 
     #[test]
     fn spatial_keeps_mono_untouched() {

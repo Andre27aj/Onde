@@ -69,6 +69,26 @@ impl Coefs {
         )
     }
 
+    /// Plateau aigu (pente S = 1).
+    pub fn high_shelf(sr: f32, f: f32, gain_db: f32) -> Self {
+        if gain_db.abs() < 1e-3 {
+            return Self::identity();
+        }
+        let a = 10f32.powf(gain_db / 40.0);
+        let w0 = 2.0 * PI * clamp_freq(sr, f) / sr;
+        let (sin, cos) = w0.sin_cos();
+        let alpha = sin / 2.0 * 2f32.sqrt();
+        let sa = 2.0 * a.sqrt() * alpha;
+        Self::normalized(
+            a * ((a + 1.0) + (a - 1.0) * cos + sa),
+            -2.0 * a * ((a - 1.0) + (a + 1.0) * cos),
+            a * ((a + 1.0) + (a - 1.0) * cos - sa),
+            (a + 1.0) - (a - 1.0) * cos + sa,
+            2.0 * ((a - 1.0) - (a + 1.0) * cos),
+            (a + 1.0) - (a - 1.0) * cos - sa,
+        )
+    }
+
     pub fn high_pass(sr: f32, f: f32, q: f32) -> Self {
         let w0 = 2.0 * PI * clamp_freq(sr, f) / sr;
         let (sin, cos) = w0.sin_cos();
@@ -150,6 +170,13 @@ mod tests {
         let c = Coefs::low_shelf(48_000.0, 90.0, 8.0);
         assert!((db(c.magnitude(48_000.0, 20.0)) - 8.0).abs() < 0.3);
         assert!(db(c.magnitude(48_000.0, 5000.0)).abs() < 0.1);
+    }
+
+    #[test]
+    fn high_shelf_boosts_treble_only() {
+        let c = Coefs::high_shelf(48_000.0, 5000.0, 6.0);
+        assert!((db(c.magnitude(48_000.0, 18_000.0)) - 6.0).abs() < 0.5);
+        assert!(db(c.magnitude(48_000.0, 100.0)).abs() < 0.1);
     }
 
     #[test]

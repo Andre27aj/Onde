@@ -23,10 +23,15 @@ Spotify, YouTube, jeux, appels : tout passe par Onde, sur Mac comme sur Windows.
 
 | | |
 |---|---|
+| 📢 **Volume +15 dB** | Monte le son au-delà du maximum de l'ordi. Un limiteur qui anticipe les pics de 3 ms garde le son propre. |
 | 🎚️ **Égaliseur 10 bandes** | De 31 Hz à 16 kHz, ±12 dB, avec 8 préréglages : Basses, Voix, Clarté, Rock, Électro, Cinéma, Podcast. |
 | 🎧 **Effet 3D** | Élargit la scène stéréo. Les basses restent au centre, le reste s'ouvre autour de toi. |
 | 🏛️ **Ambiance** | Une réverbération douce qui donne de l'air au son. |
 | 🔊 **Basses** | Un renfort des graves propre, sans rendre le son boueux. |
+| ✨ **Clarté** | Des aigus plus nets, avec une légère brillance. |
+| 🌙 **Dynamique (mode nuit)** | Rapproche les passages calmes et forts : plus besoin de toucher au volume pendant un film. |
+| ⭐ **Tes préréglages** | Enregistre ton propre son en un clic, retrouve-le quand tu veux. |
+| ↔️ **Balance et mono** | Pour un casque à une oreille ou des enceintes mal placées. |
 | 🛡️ **Jamais de saturation** | Un limiteur protège tes oreilles et tes haut-parleurs, même avec tous les curseurs à fond. |
 | 🪶 **Léger** | Environ 5 Mo, se range dans la barre des menus et se lance avec ta session. |
 
@@ -77,7 +82,7 @@ le fil audio.
 | Systèmes | macOS + Windows | Windows | Windows |
 | Installation | tout automatique | choisir la sortie à la main, redémarrer | automatique |
 | Latence ajoutée (Windows) | ≈ 30 ms | aucune (intégré à Windows) | passe par son pilote virtuel |
-| Réglages | 10 bandes, 3D, ambiance, basses | illimité, profils par appli | égaliseur + effets |
+| Réglages | volume +15 dB, 10 bandes, 3D, ambiance, clarté, mode nuit, préréglages perso | illimité, profils par appli | égaliseur + effets |
 | Pour qui | réglage simple, même app sur Mac et PC | audiophiles, réglages très fins | réglage simple sur PC |
 
 Si tu es sur Windows et que tu veux zéro latence et des centaines de bandes, Equalizer APO est la

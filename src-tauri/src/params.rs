@@ -13,7 +13,12 @@ const PREAMP: usize = 0;
 const BASS: usize = 1;
 const WIDTH: usize = 2;
 const AMBIENCE: usize = 3;
-const EQ: usize = 4;
+const BOOST: usize = 4;
+const CLARITY: usize = 5;
+const DYNAMICS: usize = 6;
+const BALANCE: usize = 7;
+const MONO: usize = 8;
+const EQ: usize = 9;
 const COUNT: usize = EQ + BANDS;
 
 /// Valeurs déjà bornées, prêtes pour le traitement.
@@ -25,6 +30,15 @@ pub struct Snapshot {
     pub width: f32,
     /// Ambiance (réverbération), 0 à 1.
     pub ambience: f32,
+    /// Booster de volume final, 0 à +15 dB.
+    pub boost_db: f32,
+    /// Clarté (aigus + brillance), 0 à 1.
+    pub clarity: f32,
+    /// Compression « mode nuit », 0 à 1.
+    pub dynamics: f32,
+    /// Balance, -1 (gauche) à 1 (droite).
+    pub balance: f32,
+    pub mono: bool,
     pub eq_db: [f32; BANDS],
 }
 
@@ -58,6 +72,11 @@ impl Params {
         self.set(BASS, s.bass_db);
         self.set(WIDTH, s.width);
         self.set(AMBIENCE, s.ambience);
+        self.set(BOOST, s.boost_db);
+        self.set(CLARITY, s.clarity);
+        self.set(DYNAMICS, s.dynamics);
+        self.set(BALANCE, s.balance);
+        self.set(MONO, if s.mono { 1.0 } else { 0.0 });
         for (b, v) in s.eq_db.iter().enumerate() {
             self.set(EQ + b, *v);
         }
@@ -70,6 +89,11 @@ impl Params {
             bass_db: self.get(BASS),
             width: self.get(WIDTH),
             ambience: self.get(AMBIENCE),
+            boost_db: self.get(BOOST),
+            clarity: self.get(CLARITY),
+            dynamics: self.get(DYNAMICS),
+            balance: self.get(BALANCE),
+            mono: self.get(MONO) > 0.5,
             eq_db: std::array::from_fn(|b| self.get(EQ + b)),
         }
     }
@@ -89,9 +113,15 @@ mod tests {
     fn store_bumps_generation_and_round_trips() {
         let p = Params::new();
         let g = p.generation();
-        let mut s = Snapshot::default();
-        s.bass_db = 4.5;
-        s.eq_db[9] = -3.0;
+        let s = Snapshot {
+            bass_db: 4.5,
+            boost_db: 9.0,
+            clarity: 0.5,
+            balance: -0.25,
+            mono: true,
+            eq_db: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -3.0],
+            ..Snapshot::default()
+        };
         p.store(&s);
         assert!(p.generation() > g);
         assert_eq!(p.snapshot(), s);

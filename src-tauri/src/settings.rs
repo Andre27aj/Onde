@@ -6,6 +6,20 @@ use serde::{Deserialize, Serialize};
 
 use crate::params::{Snapshot, BANDS};
 
+/// Un « son » enregistré : égaliseur et effets (pas le volume ni la sortie).
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct UserPreset {
+    pub name: String,
+    pub eq: [f32; BANDS],
+    pub preamp_db: f32,
+    pub bass_db: f32,
+    pub width: f32,
+    pub ambience: f32,
+    pub clarity: f32,
+    pub dynamics: f32,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
@@ -15,8 +29,15 @@ pub struct Settings {
     pub bass_db: f32,
     pub width: f32,
     pub ambience: f32,
+    pub boost_db: f32,
+    pub clarity: f32,
+    pub dynamics: f32,
+    pub balance: f32,
+    pub mono: bool,
     pub eq: [f32; BANDS],
     pub preset: String,
+    /// Préréglages enregistrés par l'utilisateur.
+    pub user_presets: Vec<UserPreset>,
     /// Windows : nom de la vraie sortie choisie (None = automatique).
     pub output: Option<String>,
     /// Lancer Onde à l'ouverture de session.
@@ -33,8 +54,14 @@ impl Default for Settings {
             bass_db: 0.0,
             width: 0.0,
             ambience: 0.0,
+            boost_db: 0.0,
+            clarity: 0.0,
+            dynamics: 0.0,
+            balance: 0.0,
+            mono: false,
             eq: [0.0; BANDS],
             preset: "Plat".into(),
+            user_presets: Vec::new(),
             output: None,
             autostart: true,
             first_run_done: false,
@@ -57,6 +84,11 @@ impl Settings {
             bass_db: bounded(self.bass_db, 0.0, 12.0),
             width: bounded(self.width, 0.0, 1.0),
             ambience: bounded(self.ambience, 0.0, 1.0),
+            boost_db: bounded(self.boost_db, 0.0, 15.0),
+            clarity: bounded(self.clarity, 0.0, 1.0),
+            dynamics: bounded(self.dynamics, 0.0, 1.0),
+            balance: bounded(self.balance, -1.0, 1.0),
+            mono: self.mono,
             eq_db: self.eq.map(|v| bounded(v, -12.0, 12.0)),
         }
     }
