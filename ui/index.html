@@ -13,6 +13,10 @@
       <div>
         <h1>Onde</h1>
         <p id="status">Désactivé</p>
+        <div class="meters" id="meters" hidden title="Son reçu par Onde / son envoyé aux haut-parleurs">
+          <span>Reçu</span><b><i id="m-in"></i></b>
+          <span>Envoyé</span><b><i id="m-out"></i></b>
+        </div>
       </div>
     </div>
     <label class="volume" title="Monte le son au-delà du maximum, sans saturation">
@@ -25,7 +29,13 @@
     </button>
   </header>
 
+  <nav class="modes" id="modes" aria-label="Modes"></nav>
+
   <div id="error" class="banner" hidden></div>
+  <div id="silent" class="banner info" hidden>
+    <span>Onde ne reçoit aucun son. Si de la musique joue, autorise Onde dans
+    <b>Réglages Système › Confidentialité et sécurité › Enregistrement audio du système</b>, puis relance-le.</span>
+  </div>
   <div id="cable" class="banner info" hidden>
     <span>Onde a besoin de <b>VB-CABLE</b>, un pilote audio gratuit, pour capter le son du PC.</span>
     <button id="install-cable">Installer VB-CABLE</button>

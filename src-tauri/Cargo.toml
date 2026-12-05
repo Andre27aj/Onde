@@ -1,6 +1,6 @@
 [package]
 name = "onde"
-version = "0.2.1"
+version = "0.3.0"
 description = "Égaliseur et effets audio pour tout le son de l'ordinateur"
 edition = "2021"
 

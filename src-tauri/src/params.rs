@@ -45,6 +45,10 @@ pub struct Snapshot {
 pub struct Params {
     generation: AtomicU64,
     values: [AtomicU32; COUNT],
+    // Crêtes mesurées par le fil audio depuis la dernière lecture (bits f32 ≥ 0,
+    // qui se comparent comme des entiers).
+    in_peak: AtomicU32,
+    out_peak: AtomicU32,
 }
 
 impl Params {
@@ -52,6 +56,8 @@ impl Params {
         Self {
             generation: AtomicU64::new(1),
             values: std::array::from_fn(|_| AtomicU32::new(0f32.to_bits())),
+            in_peak: AtomicU32::new(0),
+            out_peak: AtomicU32::new(0),
         }
     }
 
@@ -81,6 +87,20 @@ impl Params {
             self.set(EQ + b, *v);
         }
         self.generation.fetch_add(1, Ordering::Release);
+    }
+
+    /// Fil audio : note les crêtes d'un bloc (entrée, sortie).
+    pub fn report_levels(&self, input: f32, output: f32) {
+        self.in_peak.fetch_max(input.max(0.0).to_bits(), Ordering::Relaxed);
+        self.out_peak.fetch_max(output.max(0.0).to_bits(), Ordering::Relaxed);
+    }
+
+    /// Interface : crêtes depuis la dernière lecture, puis remise à zéro.
+    pub fn take_levels(&self) -> (f32, f32) {
+        (
+            f32::from_bits(self.in_peak.swap(0, Ordering::Relaxed)),
+            f32::from_bits(self.out_peak.swap(0, Ordering::Relaxed)),
+        )
     }
 
     pub fn snapshot(&self) -> Snapshot {

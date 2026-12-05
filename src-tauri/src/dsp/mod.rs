@@ -105,7 +105,10 @@ impl Processor {
             self.refresh(sample_rate);
         }
 
+        let mut in_peak = 0f32;
+        let mut out_peak = 0f32;
         for frame in stereo.chunks_exact_mut(2) {
+            in_peak = in_peak.max(frame[0].abs()).max(frame[1].abs());
             self.preamp += (self.preamp_target - self.preamp) * 0.002;
             self.boost += (self.boost_target - self.boost) * 0.002;
             let mut l = frame[0] * self.preamp;
@@ -141,7 +144,9 @@ impl Processor {
             }
             frame[0] = l;
             frame[1] = r;
+            out_peak = out_peak.max(l.abs()).max(r.abs());
         }
+        self.params.report_levels(in_peak, out_peak);
     }
 }
 

@@ -69,6 +69,14 @@ fn set_power(st: &AppState, on: bool) {
     settings.save(&st.file);
 }
 
+/// Crêtes (entrée, sortie) depuis le dernier appel, en dBFS (-120 = silence).
+#[tauri::command]
+fn levels(st: State<'_, AppState>) -> (f32, f32) {
+    let (i, o) = st.params.take_levels();
+    let db = |v: f32| if v > 1e-6 { 20.0 * v.log10() } else { -120.0 };
+    (db(i), db(o))
+}
+
 #[tauri::command]
 fn get_state(st: State<'_, AppState>) -> StateDto {
     snapshot(&st)
@@ -208,6 +216,18 @@ pub fn run() {
             if power_on {
                 set_power(&app.state::<AppState>(), true);
             }
+            // Diagnostic : ONDE_LEVELS=1 écrit les crêtes (dBFS) chaque seconde sur stderr.
+            if std::env::var_os("ONDE_LEVELS").is_some() {
+                let handle = app.handle().clone();
+                std::thread::spawn(move || loop {
+                    std::thread::sleep(std::time::Duration::from_secs(1));
+                    let st = handle.state::<AppState>();
+                    let (i, o) = st.params.take_levels();
+                    let running = st.backend.lock().map(|b| b.running()).unwrap_or(false);
+                    eprintln!("running={running} in={:.1} dBFS out={:.1} dBFS",
+                        20.0 * i.max(1e-6).log10(), 20.0 * o.max(1e-6).log10());
+                });
+            }
             build_tray(app.handle())?;
             // Lancé à l'ouverture de session : discret, dans la barre des menus seulement.
             if !std::env::args().any(|a| a == "--hidden") {
@@ -222,7 +242,7 @@ pub fn run() {
                 let _ = window.hide();
             }
         })
-        .invoke_handler(tauri::generate_handler![get_state, update_settings, power, choose_output, set_autostart, install_cable])
+        .invoke_handler(tauri::generate_handler![levels, get_state, update_settings, power, choose_output, set_autostart, install_cable])
         .build(tauri::generate_context!())
         .expect("impossible de lancer Onde");
 

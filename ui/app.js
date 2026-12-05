@@ -12,6 +12,17 @@ const PRESETS = {
   'Cinéma':  [3, 2, 1, 0, 0, 1, 1, 2, 2, 1],
   'Podcast': [-3, -2, 0, 1, 2, 3, 2, 1, 0, -2],
 };
+// Modes : un clic règle tout le son (égaliseur, effets et volume).
+const FLAT = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+const MODES = {
+  'Normal':  { hint: "Son d'origine", eq: FLAT, preamp_db: 0, bass_db: 0, width: 0, ambience: 0, clarity: 0, dynamics: 0, boost_db: 0 },
+  'Musique': { hint: 'Basses et aigus relevés', eq: [3, 3, 2, 0, -1, 0, 1, 2, 3, 3], preamp_db: -3, bass_db: 3, width: 0.4, ambience: 0.12, clarity: 0.3, dynamics: 0.2, boost_db: 6 },
+  'MacBook': { hint: 'Optimisé haut-parleurs', eq: [-12, -6, 3, 4, 1, 0, 1, 2, 2, 1], preamp_db: -2, bass_db: 0, width: 0.45, ambience: 0.08, clarity: 0.35, dynamics: 0.45, boost_db: 10 },
+  'Ampli':   { hint: 'Le plus fort possible', eq: [-6, -2, 2, 2, 1, 1, 2, 2, 1, 0], preamp_db: 0, bass_db: 2, width: 0.3, ambience: 0, clarity: 0.3, dynamics: 0.85, boost_db: 18 },
+  'Film':    { hint: 'Voix en avant, 3D', eq: [2, 2, 0, -1, 1, 3, 3, 2, 1, 0], preamp_db: -2, bass_db: 3, width: 0.6, ambience: 0.15, clarity: 0.2, dynamics: 0.6, boost_db: 6 },
+};
+const MODE_KEYS = ['preamp_db', 'bass_db', 'width', 'ambience', 'clarity', 'dynamics', 'boost_db'];
+
 // Ce qu'un préréglage perso enregistre en plus de l'égaliseur.
 const SOUND_KEYS = ['preamp_db', 'bass_db', 'width', 'ambience', 'clarity', 'dynamics'];
 
@@ -130,6 +141,38 @@ function savePreset(name) {
   pushSettings();
 }
 
+// ---------------------------------------------------------------- Modes
+
+function currentMode() {
+  const s = state.settings;
+  for (const [name, m] of Object.entries(MODES)) {
+    if (m.eq.every((v, i) => v === s.eq[i]) && MODE_KEYS.every((k) => m[k] === s[k])) return name;
+  }
+  return null;
+}
+
+function renderModes() {
+  const box = $('modes');
+  const active = currentMode();
+  if (!box.children.length) {
+    for (const [name, m] of Object.entries(MODES)) {
+      const b = document.createElement('button');
+      b.dataset.mode = name;
+      b.innerHTML = `<b>${name}</b><small>${m.hint}</small>`;
+      b.onclick = () => {
+        const s = state.settings;
+        s.eq = [...m.eq];
+        for (const k of MODE_KEYS) s[k] = m[k];
+        s.preset = matchPreset();
+        renderAll();
+        pushSettings();
+      };
+      box.appendChild(b);
+    }
+  }
+  for (const b of box.children) b.classList.toggle('active', b.dataset.mode === active);
+}
+
 // ---------------------------------------------------------------- Égaliseur
 
 function buildEq() {
@@ -162,6 +205,7 @@ function renderEq() {
 
 // Un réglage a bougé : le préréglage affiché devient « Personnalisé » si besoin.
 function changed() {
+  renderModes();
   const before = state.settings.preset;
   state.settings.preset = matchPreset();
   if (state.settings.preset !== before) renderPresets();
@@ -189,7 +233,7 @@ function buildSliders() {
       state.settings[sl.key] = sl.fromUi(Number(input.value));
       if (out && sl.fmt) out.textContent = sl.fmt(input.value);
       fill(input);
-      if (id === 'boost' || id === 'balance') pushSettings(); // ne font pas partie d'un préréglage
+      if (id === 'boost' || id === 'balance') { renderModes(); pushSettings(); } // hors préréglages
       else changed();
     });
     input.addEventListener('dblclick', () => {
@@ -254,6 +298,7 @@ function renderStatus() {
 }
 
 function renderAll() {
+  renderModes();
   renderEq();
   renderSliders();
   renderPresets();
@@ -319,6 +364,35 @@ async function poll() {
   }
 }
 
+// ---------------------------------------------------------------- Niveaux
+
+// -60 dBFS → barre vide, 0 dBFS → pleine.
+const meterWidth = (db) => `${Math.max(0, Math.min(100, ((db + 60) / 60) * 100))}%`;
+let silentSince = null;
+
+async function pollLevels() {
+  if (!state || !state.running) {
+    $('meters').hidden = true;
+    $('silent').hidden = true;
+    silentSince = null;
+    return;
+  }
+  try {
+    const [input, output] = await invoke('levels');
+    $('meters').hidden = false;
+    $('m-in').style.width = meterWidth(input);
+    $('m-out').style.width = meterWidth(output);
+    $('m-out').classList.toggle('hot', output > -1.5);
+    // Plus de 8 s de silence total en entrée : probablement l'autorisation qui manque.
+    if (input > -100) silentSince = null;
+    else silentSince ??= Date.now();
+    $('silent').hidden = !(silentSince && Date.now() - silentSince > 8000);
+  } catch (e) {
+    $('error').hidden = false;
+    $('error').textContent = `Niveaux indisponibles : ${e}`;
+  }
+}
+
 async function init() {
   buildEq();
   buildSliders();
@@ -337,6 +411,7 @@ async function init() {
     renderAll();
   });
   setInterval(poll, 3000);
+  setInterval(pollLevels, 100);
   document.addEventListener('visibilitychange', () => document.hidden || poll());
 }
 

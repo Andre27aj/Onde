@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Onde",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "identifier": "com.ajoaquim.onde",
   "build": {
     "frontendDist": "../ui"
@@ -13,7 +13,7 @@
         "label": "main",
         "title": "Onde",
         "width": 860,
-        "height": 580,
+        "height": 660,
         "resizable": false,
         "center": true,
         "visible": false

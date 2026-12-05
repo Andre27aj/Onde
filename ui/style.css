@@ -187,3 +187,26 @@ input[type="range"]::-webkit-slider-thumb {
 }
 .band input::-webkit-slider-runnable-track, #balance::-webkit-slider-runnable-track { background: var(--line); }
 input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+
+/* ---------------------------------------------------------------- Niveaux */
+
+.meters { display: grid; grid-template-columns: auto 44px auto 44px; align-items: center; gap: 6px; margin-top: 4px; font-size: 10.5px; color: var(--muted); }
+.meters[hidden] { display: none; }
+.meters b { display: block; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.meters i { display: block; height: 100%; width: 0; background: var(--accent); transition: width 0.08s linear; }
+.meters i.hot { background: #fbbf24; }
+
+/* ---------------------------------------------------------------- Modes */
+
+.modes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 0 24px 12px; }
+.modes button {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 1px;
+  padding: 9px 12px; border-radius: 12px; cursor: pointer; text-align: left;
+  background: var(--card); border: 1px solid var(--line); color: var(--text); font: inherit;
+  transition: border-color 0.15s, background 0.15s;
+}
+.modes button:hover { border-color: #3a3f4b; }
+.modes button b { font-size: 13.5px; font-weight: 600; }
+.modes button small { font-size: 11px; color: var(--muted); }
+.modes button.active { background: var(--accent-dim); border-color: var(--accent); }
+.modes button.active b { color: var(--accent); }

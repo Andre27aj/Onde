@@ -23,6 +23,8 @@ Spotify, YouTube, jeux, appels : tout passe par Onde, sur Mac comme sur Windows.
 
 | | |
 |---|---|
+| 🎛️ **Modes en un clic** | Normal, Musique, MacBook (réglé pour les petits haut-parleurs), Ampli (le plus fort possible) et Film. |
+| 📊 **Niveaux en direct** | Deux barres montrent le son reçu et le son envoyé : tu vois tout de suite si Onde travaille. |
 | 📢 **Volume jusqu’à +30 dB** | Monte le son bien au-delà du maximum de l’ordi. Un limiteur qui anticipe les pics de 3 ms évite la saturation ; tout en haut, le son devient plus compressé. |
 | 🎚️ **Égaliseur 10 bandes** | De 31 Hz à 16 kHz, ±12 dB, avec 8 préréglages : Basses, Voix, Clarté, Rock, Électro, Cinéma, Podcast. |
 | 🎧 **Effet 3D** | Élargit la scène stéréo. Les basses restent au centre, le reste s'ouvre autour de toi. |
@@ -82,7 +84,7 @@ le fil audio.
 | Systèmes | macOS + Windows | Windows | Windows |
 | Installation | tout automatique | choisir la sortie à la main, redémarrer | automatique |
 | Latence ajoutée (Windows) | ≈ 30 ms | aucune (intégré à Windows) | passe par son pilote virtuel |
-| Réglages | volume +30 dB, 10 bandes, 3D, ambiance, clarté, mode nuit, préréglages perso | illimité, profils par appli | égaliseur + effets |
+| Réglages | 5 modes, volume +30 dB, 10 bandes, 3D, ambiance, clarté, mode nuit, préréglages perso | illimité, profils par appli | égaliseur + effets |
 | Pour qui | réglage simple, même app sur Mac et PC | audiophiles, réglages très fins | réglage simple sur PC |
 
 Si tu es sur Windows et que tu veux zéro latence et des centaines de bandes, Equalizer APO est la
