@@ -224,7 +224,7 @@ mod tests {
             bass_db: 12.0,
             width: 1.0,
             ambience: 1.0,
-            boost_db: 15.0,
+            boost_db: 30.0,
             clarity: 1.0,
             dynamics: 1.0,
             balance: 0.0,

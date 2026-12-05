@@ -84,7 +84,7 @@ impl Settings {
             bass_db: bounded(self.bass_db, 0.0, 12.0),
             width: bounded(self.width, 0.0, 1.0),
             ambience: bounded(self.ambience, 0.0, 1.0),
-            boost_db: bounded(self.boost_db, 0.0, 15.0),
+            boost_db: bounded(self.boost_db, 0.0, 30.0),
             clarity: bounded(self.clarity, 0.0, 1.0),
             dynamics: bounded(self.dynamics, 0.0, 1.0),
             balance: bounded(self.balance, -1.0, 1.0),

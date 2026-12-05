@@ -30,7 +30,7 @@ pub struct Snapshot {
     pub width: f32,
     /// Ambiance (réverbération), 0 à 1.
     pub ambience: f32,
-    /// Booster de volume final, 0 à +15 dB.
+    /// Booster de volume final, 0 à +30 dB.
     pub boost_db: f32,
     /// Clarté (aigus + brillance), 0 à 1.
     pub clarity: f32,
